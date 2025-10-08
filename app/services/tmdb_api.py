@@ -50,10 +50,24 @@ async def fetch_movie_details(movie_id: int):
     movie_data = response.json()
     return _process_single_movie_details(movie_data)
 
+async def get_person_id(actor_name: str) -> int | None:
+    """Search for a person by name and return their TMDB ID."""
+    if not TMDB_API_KEY:
+        raise ValueError("TMDB_API_KEY environment variable not set.")
+    search_person_url = f"{BASE_URL}/search/person"
+    params = {"api_key": TMDB_API_KEY, "query": actor_name}
+    response = await client.get(search_person_url, params=params)
+    response.raise_for_status()
+    data = response.json()
+    if data.get("results"):
+        return data["results"][0]["id"]
+    return None
+
 async def discover_movies(genres: str = None, release_year_gte: int = None, 
                         release_year_lte: int = None, rating_gte: float = None, 
                         runtime_gte: int = None, runtime_lte: int = None, 
-                        language: str = None, sort_by: str = None, page: int = 1):
+                        language: str = None, sort_by: str = None, page: int = 1,
+                        with_cast: str = None):
     if not TMDB_API_KEY:
         raise ValueError("TMDB_API_KEY environment variable not set.")
 
@@ -73,9 +87,11 @@ async def discover_movies(genres: str = None, release_year_gte: int = None,
     if runtime_lte:
         params["with_runtime.lte"] = runtime_lte
     if language:
-        params["language"] = language
+        params["with_original_language"] = language
     if sort_by:
         params["sort_by"] = sort_by
+    if with_cast:
+        params["with_cast"] = with_cast
 
     response = await client.get(url, params=params)
     response.raise_for_status()
